@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>LedgerPro — Personal Accounting</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">₹</div>
+        <div>
+          <h1>LedgerPro</h1>
+          <p class="subtitle">Personal Accounting</p>
+        </div>
+      </div>
+      <button id="exportBtn" class="icon-btn" title="Export CSV" aria-label="Export CSV">
+        ⬇ CSV
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="app-content">
+      <!-- Dashboard View -->
+      <section id="view-dashboard" class="view active">
+        <div class="networth-card">
+          <p class="label">Total Net Balance</p>
+          <h2 id="totalBalance">₹0.00</h2>
+          <div class="split-row">
+            <div class="mini-stat">
+              <span class="dot income-dot"></span>
+              <span>Income</span>
+              <strong id="totalIncome">₹0.00</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="dot expense-dot"></span>
+              <span>Expense</span>
+              <strong id="totalExpense">₹0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h3>Accounts</h3>
+          <button id="addAccountBtn" class="text-btn">+ Add Bank</button>
+        </div>
+        <div id="accountsGrid" class="accounts-grid"></div>
+
+        <div class="section-header">
+          <h3>Quick Actions</h3>
+        </div>
+        <div class="quick-actions">
+          <button class="action-pill" data-type="income">
+            <span class="pill-icon income-bg">+</span>
+            <span>Income</span>
+          </button>
+          <button class="action-pill" data-type="expense">
+            <span class="pill-icon expense-bg">−</span>
+            <span>Expense</span>
+          </button>
+          <button class="action-pill" data-type="cash_to_bank">
+            <span class="pill-icon transfer-bg">⇄</span>
+            <span>Cash → Bank</span>
+          </button>
+          <button class="action-pill" data-type="bank_to_cash">
+            <span class="pill-icon transfer-bg">⇄</span>
+            <span>Bank → Cash</span>
+          </button>
+        </div>
+
+        <div class="section-header">
+          <h3>Recent Transactions</h3>
+          <button class="text-btn" data-nav="history">View All</button>
+        </div>
+        <div id="recentTransactions" class="tx-list"></div>
+      </section>
+
+      <!-- Add Transaction View -->
+      <section id="view-add" class="view">
+        <div class="card form-card">
+          <h3>New Entry</h3>
+          <div class="type-tabs" id="typeTabs">
+            <button type="button" class="tab active" data-type="income">Income</button>
+            <button type="button" class="tab" data-type="expense">Expense</button>
+            <button type="button" class="tab" data-type="transfer">Transfer</button>
+          </div>
+
+          <form id="txForm">
+            <div class="field">
+              <label for="txAmount">Amount (₹)</label>
+              <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="0.00" required />
+            </div>
+
+            <div class="field" id="fromAccountField">
+              <label for="txFromAccount">Account</label>
+              <select id="txFromAccount" required></select>
+            </div>
+
+            <div class="field hidden" id="toAccountField">
+              <label for="txToAccount">To Account</label>
+              <select id="txToAccount"></select>
+            </div>
+
+            <div class="field" id="categoryField">
+              <label for="txCategory">Category</label>
+              <select id="txCategory"></select>
+            </div>
+
+            <div class="field">
+              <label for="txDate">Date</label>
+              <input type="date" id="txDate" required />
+            </div>
+
+            <div class="field">
+              <label for="txNote">Note / Description</label>
+              <input type="text" id="txNote" placeholder="e.g. Salary, ATM Withdrawal, Groceries" />
+            </div>
+
+            <button type="submit" class="primary-btn">Save Transaction</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- History View -->
+      <section id="view-history" class="view">
+        <div class="filter-bar">
+          <select id="filterType">
+            <option value="all">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+            <option value="transfer">Cash ↔ Bank Transfers</option>
+          </select>
+          <select id="filterAccount">
+            <option value="all">All Accounts</option>
+          </select>
+        </div>
+        <div id="allTransactions" class="tx-list"></div>
+      </section>
+
+      <!-- Accounts / Banks View -->
+      <section id="view-accounts" class="view">
+        <div class="card">
+          <h3>Manage Accounts</h3>
+          <p class="muted">Add your bank accounts, UPI wallets, or cash pockets.</p>
+          <form id="accountForm" class="inline-form">
+            <input type="text" id="accName" placeholder="Account name (e.g. SBI, HDFC)" required />
+            <select id="accType">
+              <option value="bank">Bank Account</option>
+              <option value="cash">Cash</option>
+              <option value="wallet">UPI / Wallet</option>
+            </select>
+            <input type="number" id="accOpening" step="0.01" placeholder="Opening Balance (₹)" value="0" />
+            <button type="submit" class="primary-btn">Add Account</button>
+          </form>
+        </div>
+        <div id="accountsManageList" class="accounts-manage-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-nav="dashboard">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-nav="history">
+        <span class="nav-icon">☰</span>
+        <span>Ledger</span>
+      </button>
+      <button class="nav-item add-fab" data-nav="add" aria-label="Add Transaction">
+        <span>+</span>
+      </button>
+      <button class="nav-item" data-nav="accounts">
+        <span class="nav-icon">🏦</span>
+        <span>Banks</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

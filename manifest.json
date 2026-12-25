@@ -1,0 +1,10 @@
+{
+  "name": "LedgerPro — Personal Accounting",
+  "short_name": "LedgerPro",
+  "description": "Personal accounting app with Cash, Bank, Cash-to-Bank, and Bank-to-Cash transfers.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0f172a",
+  "icons": []
+}
