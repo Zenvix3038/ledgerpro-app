@@ -1,0 +1,6 @@
+{
+  "appId": "com.ledgerpro.app",
+  "appName": "LedgerPro",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
