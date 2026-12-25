@@ -144,6 +144,36 @@
         <div id="allTransactions" class="tx-list"></div>
       </section>
 
+      <!-- Reports View -->
+      <section id="view-reports" class="view">
+        <div class="card">
+          <h3>This Month Summary</h3>
+          <div class="report-summary">
+            <div class="rep-box">
+              <span class="muted-sm">Income</span>
+              <strong id="repIncome" class="income-text">₹0.00</strong>
+            </div>
+            <div class="rep-box">
+              <span class="muted-sm">Expense</span>
+              <strong id="repExpense" class="expense-text">₹0.00</strong>
+            </div>
+            <div class="rep-box">
+              <span class="muted-sm">Savings</span>
+              <strong id="repSavings">₹0.00</strong>
+            </div>
+          </div>
+          <div class="bar-track">
+            <div id="incomeBar" class="bar-fill income-bar" style="width: 50%"></div>
+            <div id="expenseBar" class="bar-fill expense-bar" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Spending by Category</h3>
+          <div id="categoryBreakdown" class="breakdown-list"></div>
+        </div>
+      </section>
+
       <!-- Accounts / Banks View -->
       <section id="view-accounts" class="view">
         <div class="card">
@@ -161,6 +191,18 @@
           </form>
         </div>
         <div id="accountsManageList" class="accounts-manage-list"></div>
+
+        <div class="card backup-card">
+          <h3>Backup &amp; Restore</h3>
+          <p class="muted">Export your data before switching from Galaxy J7 to iPhone.</p>
+          <div class="backup-actions">
+            <button type="button" id="backupBtn" class="secondary-btn">⬇ Backup JSON</button>
+            <label class="secondary-btn file-label">
+              ⬆ Restore JSON
+              <input type="file" id="restoreInput" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -176,6 +218,10 @@
       </button>
       <button class="nav-item add-fab" data-nav="add" aria-label="Add Transaction">
         <span>+</span>
+      </button>
+      <button class="nav-item" data-nav="reports">
+        <span class="nav-icon">◔</span>
+        <span>Reports</span>
       </button>
       <button class="nav-item" data-nav="accounts">
         <span class="nav-icon">🏦</span>

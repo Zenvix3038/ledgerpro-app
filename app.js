@@ -82,6 +82,7 @@ function switchView(viewName) {
   });
 
   if (viewName === 'history') renderHistory();
+  if (viewName === 'reports') renderReports();
   if (viewName === 'accounts') renderAccountsManage();
   if (viewName === 'dashboard') renderDashboard();
 }
@@ -376,6 +377,93 @@ document.getElementById('accountForm').addEventListener('submit', (e) => {
 document.getElementById('filterType').addEventListener('change', renderHistory);
 document.getElementById('filterAccount').addEventListener('change', renderHistory);
 document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+function renderReports() {
+  const nowMonth = new Date().toISOString().slice(0, 7);
+  let inc = 0;
+  let exp = 0;
+  const catTotals = {};
+
+  state.transactions.forEach((tx) => {
+    if (!tx.date || !tx.date.startsWith(nowMonth)) return;
+    const amt = Number(tx.amount) || 0;
+    if (tx.type === 'income') inc += amt;
+    if (tx.type === 'expense') {
+      exp += amt;
+      const cat = tx.category || 'Other Expense';
+      catTotals[cat] = (catTotals[cat] || 0) + amt;
+    }
+  });
+
+  document.getElementById('repIncome').textContent = formatINR(inc);
+  document.getElementById('repExpense').textContent = formatINR(exp);
+  document.getElementById('repSavings').textContent = formatINR(inc - exp);
+
+  const total = inc + exp || 1;
+  document.getElementById('incomeBar').style.width = `${(inc / total) * 100}%`;
+  document.getElementById('expenseBar').style.width = `${(exp / total) * 100}%`;
+
+  const breakdown = document.getElementById('categoryBreakdown');
+  const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    breakdown.innerHTML = `<div class="empty-state">No expenses recorded this month yet.</div>`;
+    return;
+  }
+
+  breakdown.innerHTML = entries
+    .map(([cat, amt]) => {
+      const pct = Math.round((amt / (exp || 1)) * 100);
+      return `
+        <div class="breakdown-row">
+          <div class="breakdown-top">
+            <span>${cat}</span>
+            <strong>${formatINR(amt)} (${pct}%)</strong>
+          </div>
+          <div class="breakdown-bar">
+            <div class="breakdown-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function backupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ledgerpro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup saved');
+}
+
+function restoreJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data.accounts || !data.transactions) throw new Error('Invalid');
+      state = data;
+      saveState();
+      populateAccountSelects();
+      renderDashboard();
+      renderAccountsManage();
+      renderReports();
+      showToast('Data restored');
+    } catch {
+      showToast('Invalid backup file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+document.getElementById('backupBtn').addEventListener('click', backupJSON);
+document.getElementById('restoreInput').addEventListener('change', restoreJSON);
 
 // Init
 document.getElementById('txDate').valueAsDate = new Date();
