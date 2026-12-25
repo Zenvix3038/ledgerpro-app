@@ -599,6 +599,36 @@ input:focus, select:focus {
   display: block;
 }
 
+.biz-panel {
+  display: none;
+}
+
+.biz-panel.active {
+  display: block;
+}
+
+.stock-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.low-stock {
+  color: #f87171;
+  font-weight: 700;
+}
+
 /* Toast */
 .toast {
   position: fixed;

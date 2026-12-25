@@ -11,6 +11,9 @@ const defaultState = {
     { id: 'bank-1', name: 'Main Bank Account', type: 'bank', opening: 0 },
   ],
   transactions: [],
+  invoices: [],
+  stock: [],
+  parties: [],
 };
 
 function loadState() {
@@ -18,8 +21,13 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(defaultState);
     const parsed = JSON.parse(raw);
-    if (!parsed.accounts || !parsed.transactions) return structuredClone(defaultState);
-    return parsed;
+    return {
+      accounts: parsed.accounts || structuredClone(defaultState.accounts),
+      transactions: parsed.transactions || [],
+      invoices: parsed.invoices || [],
+      stock: parsed.stock || [],
+      parties: parsed.parties || [],
+    };
   } catch {
     return structuredClone(defaultState);
   }
@@ -83,6 +91,7 @@ function switchView(viewName) {
 
   if (viewName === 'history') renderHistory();
   if (viewName === 'reports') renderReports();
+  if (viewName === 'business') renderBusiness();
   if (viewName === 'accounts') renderAccountsManage();
   if (viewName === 'dashboard') renderDashboard();
 }
@@ -464,6 +473,200 @@ function restoreJSON(e) {
 
 document.getElementById('backupBtn').addEventListener('click', backupJSON);
 document.getElementById('restoreInput').addEventListener('change', restoreJSON);
+
+function renderBusiness() {
+  renderInvoices();
+  renderStock();
+  renderParties();
+}
+
+function renderInvoices() {
+  const el = document.getElementById('invoiceList');
+  if (!el) return;
+  if (!state.invoices.length) {
+    el.innerHTML = `<div class="empty-state">No GST invoices yet. Create your first bill above.</div>`;
+    return;
+  }
+  el.innerHTML = [...state.invoices]
+    .reverse()
+    .map(
+      (inv) => `
+      <div class="tx-item">
+        <div class="tx-meta">
+          <div class="tx-title">${inv.number} • ${inv.customer}</div>
+          <div class="tx-sub">${inv.item} × ${inv.qty} • GST ${inv.gstRate}% • ${inv.date}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount income">${formatINR(inv.total)}</div>
+          <button class="delete-btn" onclick="printInvoice('${inv.id}')">Print</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+window.printInvoice = function (id) {
+  const inv = state.invoices.find((i) => i.id === id);
+  if (!inv) return;
+  const w = window.open('', '_blank', 'width=420,height=600');
+  if (!w) {
+    showToast('Allow popups to print');
+    return;
+  }
+  w.document.write(`
+    <html><head><title>${inv.number}</title>
+    <style>body{font-family:sans-serif;padding:24px;color:#111}h2{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}</style>
+    </head><body>
+    <h2>LedgerPro GST Invoice</h2>
+    <p><strong>${inv.number}</strong> | Date: ${inv.date}<br>Customer: ${inv.customer}</p>
+    <table>
+      <tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+      <tr><td>${inv.item}</td><td class="r">${inv.qty}</td><td class="r">${formatINR(inv.rate)}</td><td class="r">${formatINR(inv.subtotal)}</td></tr>
+      <tr><td colspan="3" class="r">CGST (${inv.gstRate / 2}%)</td><td class="r">${formatINR(inv.gstAmount / 2)}</td></tr>
+      <tr><td colspan="3" class="r">SGST (${inv.gstRate / 2}%)</td><td class="r">${formatINR(inv.gstAmount / 2)}</td></tr>
+      <tr><th colspan="3" class="r">Grand Total</th><th class="r">${formatINR(inv.total)}</th></tr>
+    </table>
+    <button onclick="window.print()">Print / Save PDF</button>
+    </body></html>
+  `);
+  w.document.close();
+};
+
+function renderStock() {
+  const el = document.getElementById('stockList');
+  if (!el) return;
+  if (!state.stock.length) {
+    el.innerHTML = `<div class="empty-state">No stock items added yet.</div>`;
+    return;
+  }
+  el.innerHTML = state.stock
+    .map(
+      (s) => `
+      <div class="tx-item">
+        <div class="tx-meta">
+          <div class="tx-title">${s.name}</div>
+          <div class="tx-sub">Rate: ${formatINR(s.price)} • <span class="${s.qty <= 5 ? 'low-stock' : ''}">Qty: ${s.qty}</span></div>
+        </div>
+        <div class="stock-controls">
+          <button class="mini-btn" onclick="adjustStock('${s.id}', -1)">−</button>
+          <button class="mini-btn" onclick="adjustStock('${s.id}', 1)">+</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+window.adjustStock = function (id, delta) {
+  const item = state.stock.find((s) => s.id === id);
+  if (!item) return;
+  item.qty = Math.max(0, (Number(item.qty) || 0) + delta);
+  saveState();
+  renderStock();
+};
+
+function renderParties() {
+  const el = document.getElementById('partyList');
+  if (!el) return;
+  if (!state.parties.length) {
+    el.innerHTML = `<div class="empty-state">No customers or suppliers added yet.</div>`;
+    return;
+  }
+  el.innerHTML = [...state.parties]
+    .reverse()
+    .map(
+      (p) => `
+      <div class="tx-item">
+        <div class="tx-meta">
+          <div class="tx-title">${p.name}</div>
+          <div class="tx-sub">${p.type === 'receive' ? 'To Receive (Customer)' : 'To Pay (Supplier)'}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount ${p.type === 'receive' ? 'income' : 'expense'}">${formatINR(p.amount)}</div>
+          <button class="delete-btn" onclick="deleteParty('${p.id}')">Clear</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+window.deleteParty = function (id) {
+  state.parties = state.parties.filter((p) => p.id !== id);
+  saveState();
+  renderParties();
+  showToast('Party cleared');
+};
+
+document.querySelectorAll('#bizTabs .tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#bizTabs .tab').forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.biz-panel').forEach((p) => p.classList.remove('active'));
+    document.getElementById(`biz-${tab.dataset.biz}`).classList.add('active');
+  });
+});
+
+document.getElementById('invoiceForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const customer = document.getElementById('invCustomer').value.trim();
+  const item = document.getElementById('invItem').value.trim();
+  const qty = parseInt(document.getElementById('invQty').value, 10) || 1;
+  const rate = parseFloat(document.getElementById('invRate').value) || 0;
+  const gstRate = parseFloat(document.getElementById('invGst').value) || 0;
+
+  const subtotal = qty * rate;
+  const gstAmount = (subtotal * gstRate) / 100;
+  const total = subtotal + gstAmount;
+
+  state.invoices.push({
+    id: 'inv-' + Date.now(),
+    number: 'INV-' + String(state.invoices.length + 1).padStart(4, '0'),
+    date: new Date().toISOString().slice(0, 10),
+    customer,
+    item,
+    qty,
+    rate,
+    gstRate,
+    subtotal,
+    gstAmount,
+    total,
+  });
+
+  saveState();
+  e.target.reset();
+  renderInvoices();
+  showToast('GST Invoice generated');
+});
+
+document.getElementById('stockForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.stock.push({
+    id: 'stk-' + Date.now(),
+    name: document.getElementById('stkName').value.trim(),
+    qty: parseInt(document.getElementById('stkQty').value, 10) || 0,
+    price: parseFloat(document.getElementById('stkPrice').value) || 0,
+  });
+  saveState();
+  e.target.reset();
+  renderStock();
+  showToast('Stock item added');
+});
+
+document.getElementById('partyForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.parties.push({
+    id: 'pty-' + Date.now(),
+    name: document.getElementById('partyName').value.trim(),
+    type: document.getElementById('partyType').value,
+    amount: parseFloat(document.getElementById('partyAmount').value) || 0,
+  });
+  saveState();
+  e.target.reset();
+  renderParties();
+  showToast('Party saved');
+});
 
 // Init
 document.getElementById('txDate').valueAsDate = new Date();
