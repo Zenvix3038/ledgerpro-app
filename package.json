@@ -1,0 +1,31 @@
+{
+  "name": "ledgerpro",
+  "version": "1.0.0",
+  "description": "LedgerPro — Personal Accounting Desktop & Mobile App",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.ledgerpro.app",
+    "productName": "LedgerPro",
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "sw.js",
+      "manifest.json",
+      "icon.svg",
+      "main.js"
+    ],
+    "mac": {
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.finance"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
